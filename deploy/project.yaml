@@ -15,6 +15,7 @@ spec:
     - https://github.com/miegjorn/Occitan
     - https://github.com/miegjorn/Caissa
     - https://github.com/miegjorn/nervi
+    - https://github.com/miegjorn/Corrier
     - https://nats-io.github.io/k8s/helm/charts/ # nervi's NATS subchart
   destinations:
     - { server: https://kubernetes.default.svc, namespace: argocd }
