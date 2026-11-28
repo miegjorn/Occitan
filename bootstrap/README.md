@@ -27,6 +27,7 @@ argocd-bootstrap.sh # 2. ArgoCD + app-of-apps → GitOps takes over
 | `REGISTRY_NAME` | no | `occitan-registry` | Local registry container name |
 | `REGISTRY_PORT` | no | `5001` | Host port for local registry |
 | `KIND_VERSION` | no | `v1.29.2` | Kubernetes node image tag |
+| `ETCD_TMPFS` | no | `1` | Keep etcd on tmpfs (`/dev/shm/<cluster>-etcd`); `0` to use the node disk |
 | `ARGOCD_NAMESPACE` | no | `argocd` | Namespace for ArgoCD installation |
 | `ARGOCD_VERSION` | no | `v2.10.0` | ArgoCD install manifest version |
 | `ARGOCD_REPO_URL` | no | `https://github.com/miegjorn/Occitan` | Git source for the root app |
@@ -81,3 +82,17 @@ Caissa (`scripts/init-openbao.sh`, `scripts/seed-secret.sh`, see `Caissa/docs/in
 - Storage: `helm/nervi` defaults to a 1Gi PVC while the old `deploy/` chart used 10Gi. StatefulSet claim size is
   immutable: match the live size before repointing a real cluster. Any size is fine on a fresh kind cluster.
 - The NATS subchart (2.14.2) comes from https://nats-io.github.io/k8s/helm/charts/ (allowed in the AppProject).
+
+## etcd on tmpfs (WSL2)
+
+`kind-up.sh` mounts a tmpfs directory at `/var/lib/etcd` on the control-plane node because the WSL2 disk can
+stall etcd's fdatasync (leader-election timeouts, restarting controllers). **Trade-off:** etcd state (all
+Kubernetes objects) is lost when WSL restarts or `/dev/shm` is cleared, so recreate the cluster
+(`kind delete cluster --name occitan`, then both bootstrap scripts; they are idempotent and GitOps restores the rest).
+PVC data (OpenBao, Postgres, ...) stays on the node's disk.
+
+## ghcr pull secret (local cluster only)
+
+The `ghcr.io/miegjorn/*` images are private. With a token that has `read:packages`
+(`gh auth refresh -h github.com -s read:packages`), `create-secrets.sh` can build `ghcr-creds` from `gh`:
+`GHCR_PAT="$(gh auth token)" ./bootstrap/create-secrets.sh` (the token is never printed or written to a file).

@@ -9,6 +9,8 @@
 #   REGISTRY_NAME    Local registry container name  (default: occitan-registry)
 #   REGISTRY_PORT    Host port for the registry     (default: 5001)
 #   KIND_VERSION     Kubernetes node image tag      (default: v1.29.2)
+#   ETCD_TMPFS       1 = keep etcd on tmpfs (default), 0 = node disk
+#   ETCD_HOST_DIR    tmpfs dir for etcd             (default: /dev/shm/<cluster>-etcd)
 #
 # Usage:
 #   export CLUSTER_NAME=occitan REGISTRY_PORT=5001
@@ -36,6 +38,21 @@ fi
 
 # ── KinD cluster ────────────────────────────────────────────────────────────
 
+# etcd on tmpfs: on WSL2 the disk can stall etcd's fdatasync and destabilise the control
+# plane. Trade-off: etcd state is lost when WSL restarts or /dev/shm is cleared; recreate
+# the cluster (this script and argocd-bootstrap.sh are idempotent, GitOps restores the rest).
+ETCD_HOST_DIR="${ETCD_HOST_DIR:-/dev/shm/${CLUSTER_NAME}-etcd}"
+if [ "${ETCD_TMPFS:-1}" = "1" ]; then
+  fstype="$(stat -f -c %T "$(dirname "${ETCD_HOST_DIR}")")"
+  [ "${fstype}" = "tmpfs" ] || { echo "ERROR: $(dirname "${ETCD_HOST_DIR}") is ${fstype}, not tmpfs (set ETCD_TMPFS=0 to disable)" >&2; exit 1; }
+  mkdir -p "${ETCD_HOST_DIR}"
+  ETCD_MOUNT="    extraMounts:
+      - hostPath: ${ETCD_HOST_DIR}
+        containerPath: /var/lib/etcd"
+else
+  ETCD_MOUNT=""
+fi
+
 echo "▶ KinD cluster '${CLUSTER_NAME}'..."
 if kind get clusters 2>/dev/null | grep -q "^${CLUSTER_NAME}$"; then
   echo "  Already exists."
@@ -45,6 +62,7 @@ kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
   - role: control-plane
+${ETCD_MOUNT}
   - role: worker
   - role: worker
 containerdConfigPatches:
