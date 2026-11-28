@@ -44,7 +44,7 @@ sync waves between child apps), applies `deploy/project.yaml` (AppProject `occit
 
 | Wave | App | Source | Namespace |
 |---|---|---|---|
-| 0 | nervi (NATS JetStream + MCP), nervi-alias | nervi `helm/nervi`; `deploy/extras/nervi` | `occitan-system` |
+| 0 | nervi (NATS JetStream + MCP) | nervi `helm/nervi` | `occitan-system` |
 | 1 | minio, fondament | Caissa charts | `occitan-system` |
 | 2 | occitan (postgres, openbao, gardian, farga, synapse, element, charradissa, ...) | Caissa `charts/occitan` | `occitan-system` |
 | 3 | dispatcher | Caissa chart | `agents` |
