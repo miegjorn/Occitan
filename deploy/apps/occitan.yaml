@@ -15,6 +15,11 @@ spec:
     path: deploy/charts/occitan
     helm:
       releaseName: occitan
+      valuesObject:
+        openbao:
+          # chart default openbao/openbao:latest no longer supports the file storage backend
+          # ("unknown storage type file"); 2.3.1 initialises and unseals fine.
+          image: openbao/openbao:2.3.1
   destination:
     server: https://kubernetes.default.svc
     namespace: occitan-system
