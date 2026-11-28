@@ -14,7 +14,8 @@ export GHCR_PAT=<PAT with read:packages>
 ```
 Synapse also needs three local secrets (random values, never committed): `synapse-registration-secret`
 (`registration-shared-secret`), `charradissa` (`as-token`) and `corrier-as-tokens` (`as_token`, `hs_token`), all in
-`occitan-system`; Charradissa also needs `anthropic` (`api-key`) from your own key. See `Caissa/docs/install.md`, step 4. Wait for `occitan` to be Healthy:
+`occitan-system` (and `corrier-as-tokens` ALSO in `agents`, with the SAME values: Synapse's init container reads it from
+`occitan-system`, the Corrièr gateways from `agents`; `bootstrap/create-secrets.sh` creates both); Charradissa also needs `anthropic` (`api-key`) from your own key. See `Caissa/docs/install.md`, step 4. Wait for `occitan` to be Healthy:
 `kubectl -n argocd get applications`.
 
 ## 2. Users and port-forward (WSL)

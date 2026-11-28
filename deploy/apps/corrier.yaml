@@ -18,6 +18,11 @@ spec:
     path: deploy/charts/corrier
     helm:
       releaseName: corrier
+      valuesObject:
+        image:
+          # chart default predates the Farga bearer helper; chart renders read-gateway-<tag> / write-gateway-<tag>.
+          # Drop this override once the Corrier chart pins current main (CI pin job planned).
+          tag: sha-1e45f7f
   destination:
     server: https://kubernetes.default.svc
     namespace: agents
