@@ -1,0 +1,18 @@
+# Consumers call http://nervi:8080/mcp, but helm/nervi serves the Service `nervi-mcp`.
+# Alias until the nervi chart provides it (then delete this and the nervi-alias app).
+apiVersion: v1
+kind: Service
+metadata:
+  name: nervi
+  namespace: occitan-system
+  labels:
+    app.kubernetes.io/part-of: occitan
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: nervi-mcp
+    app.kubernetes.io/instance: nervi
+  ports:
+    - name: mcp
+      port: 8080
+      targetPort: mcp

@@ -15,11 +15,11 @@ spec:
     - https://github.com/miegjorn/Occitan
     - https://github.com/miegjorn/Caissa
     - https://github.com/miegjorn/nervi
+    - https://nats-io.github.io/k8s/helm/charts/ # nervi's NATS subchart
   destinations:
     - { server: https://kubernetes.default.svc, namespace: argocd }
     - { server: https://kubernetes.default.svc, namespace: occitan-system }
     - { server: https://kubernetes.default.svc, namespace: agents }
-    - { server: https://kubernetes.default.svc, namespace: nervi }
   clusterResourceWhitelist:
     - { group: "", kind: Namespace }
     - { group: rbac.authorization.k8s.io, kind: ClusterRole }

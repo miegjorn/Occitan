@@ -13,7 +13,7 @@ set -euo pipefail
 : "${GHCR_PAT:?GHCR_PAT must be set (PAT with read:packages)}"
 GHCR_USER="${GHCR_USER:-bedardpl}"
 
-for ns in nervi occitan-system agents; do
+for ns in occitan-system agents; do
   kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
   kubectl -n "$ns" create secret docker-registry ghcr-creds \
     --docker-server=ghcr.io --docker-username="$GHCR_USER" --docker-password="$GHCR_PAT" \
