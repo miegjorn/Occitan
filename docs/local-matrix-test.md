@@ -2,10 +2,9 @@
 
 Goal: use Element on Windows against the Synapse running in the local `kind-occitan` cluster (WSL2).
 
-> **Status: NOT verified end to end.** The cluster's images from `ghcr.io/miegjorn/*` return 403
-> without a `ghcr-creds` pull secret, so Synapse (whose init container uses the charradissa
-> image) and Charradissa have not been started by this PR's test. The scripts are syntax-checked
-> only. The steps below are what the chart implies; confirm each marked **(check)**.
+> **Status (2026-11-28, kind-occitan):** verified from WSL: Synapse answers on `localhost:8008`, Element Web on
+> `localhost:8081`, and `@tester` can log in (password login API). Charradissa runs and registers with Synapse.
+> Not yet verified: the Windows Element client itself, agent replies in rooms.
 
 ## 1. Prerequisites (once)
 
@@ -13,14 +12,15 @@ Goal: use Element on Windows against the Synapse running in the local `kind-occi
 export GHCR_PAT=<PAT with read:packages>
 ./bootstrap/create-secrets.sh        # ghcr-creds in nervi/occitan-system/agents
 ```
-Synapse also needs the `synapse-registration-secret` and `charradissa` (`as-token`) secrets from
-Caissa's install guide (`Caissa/docs/install.md`, step 4). Wait for `occitan` to be Healthy:
+Synapse also needs three local secrets (random values, never committed): `synapse-registration-secret`
+(`registration-shared-secret`), `charradissa` (`as-token`) and `corrier-as-tokens` (`as_token`, `hs_token`), all in
+`occitan-system`; Charradissa also needs `anthropic` (`api-key`) from your own key. See `Caissa/docs/install.md`, step 4. Wait for `occitan` to be Healthy:
 `kubectl -n argocd get applications`.
 
 ## 2. Users and port-forward (WSL)
 
 ```bash
-./bootstrap/local-matrix.sh users     # prints @tester / @admin passwords once; nothing is stored
+./bootstrap/local-matrix.sh users     # creates @tester / @admin; passwords only in ~/.occitan-local/matrix-users.env (0600)
 ./bootstrap/local-matrix.sh forward   # Synapse localhost:8008, Element Web localhost:8081 (keep open)
 ```
 The homeserver name is `occitane.guilhem` (Caissa `synapse.serverName`), so users are
