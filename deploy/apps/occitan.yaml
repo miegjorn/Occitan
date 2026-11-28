@@ -16,6 +16,12 @@ spec:
     helm:
       releaseName: occitan
       valuesObject:
+        gardian:
+          adminSecrets:
+            enabled: true # needs secret/occitan/gardian-root-token and gardian-api-key seeded in OpenBao first
+        fargaWriteToken:
+          enabled: true # deploy-time minter (CronJob farga-token-minter); needs gardian.adminSecrets
+          namespaces: [agents, occitan-system] # nervi runs in occitan-system, not its own namespace
         openbao:
           # chart default openbao/openbao:latest no longer supports the file storage backend
           # ("unknown storage type file"); 2.3.1 initialises and unseals fine.
