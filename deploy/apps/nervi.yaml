@@ -15,10 +15,6 @@ spec:
     path: helm/nervi
     helm:
       releaseName: nervi # must stay `nervi`: the chart hard-codes the NATS service name nervi-nats
-      valuesObject:
-        stream:
-          # default (discard: old + discardNewPerSubject) is rejected by JetStream, failing the stream Job
-          discard: new
   destination:
     server: https://kubernetes.default.svc
     namespace: occitan-system

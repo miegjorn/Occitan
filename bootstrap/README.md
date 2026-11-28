@@ -74,9 +74,7 @@ Caissa (`scripts/init-openbao.sh`, `scripts/seed-secret.sh`, see `Caissa/docs/in
 
 - Release name must be `nervi` (the chart hard-codes the NATS service `nervi-nats`). Namespace is `occitan-system`
   because consumers hard-code it; ignore the `nervi` namespace in nervi's README/values header.
-- Values set here: `stream.discard: new`. The chart default (`old` + `discardNewPerSubject`) is rejected by JetStream
-  and fails the stream Job; this is a nervi-side defect awaiting a decision.
-- `deploy/extras/nervi` adds the `nervi` Service alias (consumers call `nervi:8080/mcp`, the chart serves `nervi-mcp`).
+- The chart now ships the `nervi` Service alias and JetStream-valid stream defaults (nervi#37, #38), so no overrides are set here.
 - The stream Job is a PostSync hook and can wait ~5 minutes for the Service on a fresh cluster; a slow wave 0 is expected.
 - Pull secret `ghcr-creds` must exist; the optional issue-sync needs Secret `nervi-github-readonly` (key `token`).
 - Storage: `helm/nervi` defaults to a 1Gi PVC while the old `deploy/` chart used 10Gi. StatefulSet claim size is
