@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: guilhem
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: occitan
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  project: occitan
+  source:
+    repoURL: https://github.com/miegjorn/Caissa
+    targetRevision: HEAD
+    path: deploy/charts/guilhem
+    helm:
+      releaseName: guilhem
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: agents
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
