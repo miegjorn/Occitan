@@ -23,6 +23,22 @@ REGISTRY_NAME="${REGISTRY_NAME:-occitan-registry}"
 REGISTRY_PORT="${REGISTRY_PORT:-5001}"
 KIND_NODE_IMAGE="kindest/node:${KIND_VERSION:-v1.29.2}"
 
+# ── Preflight: inotify limits ───────────────────────────────────────────────
+# kind nodes run as root and share uid 0's inotify pool with the host. With the usual default of 128
+# (fs.inotify.max_user_instances) the kubelet cannot create the fsnotify watcher a pod-log follow needs ("too many open
+# files"), which breaks `kubectl logs -f` and made nervi's sre-watcher retry about 10 times a second (Occitan#59, #58).
+# kind documents 512 (and max_user_watches 524288). This only WARNS: changing it needs root.
+if command -v sysctl >/dev/null 2>&1; then
+  inst="$(sysctl -n fs.inotify.max_user_instances 2>/dev/null || echo "")"
+  if [ -n "${inst}" ] && [ "${inst}" -lt 512 ] 2>/dev/null; then
+    echo "WARNING: fs.inotify.max_user_instances=${inst} (< 512). Log follows and the kubelet may fail with 'too many open files'." >&2
+    echo "         Raise it (needs sudo), now and persistently:" >&2
+    echo "           sudo sysctl fs.inotify.max_user_instances=512" >&2
+    echo "           echo 'fs.inotify.max_user_instances=512' | sudo tee /etc/sysctl.d/99-kind-inotify.conf" >&2
+    echo "         (WSL2: /etc/sysctl.d is only applied if systemd is enabled; otherwise re-run the first command after each wsl --shutdown.)" >&2
+  fi
+fi
+
 # ── Registry ────────────────────────────────────────────────────────────────
 
 echo "▶ Local registry '${REGISTRY_NAME}' on port ${REGISTRY_PORT}..."

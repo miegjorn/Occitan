@@ -91,6 +91,20 @@ Other secrets needed for the Matrix test (`synapse-registration-secret`, `charra
   immutable: a PVC created at 1Gi must be recreated (delete the StatefulSet and its PVC, then sync) to grow.
 - The NATS subchart (2.14.2) comes from https://nats-io.github.io/k8s/helm/charts/ (allowed in the AppProject).
 
+## Host prerequisite: inotify limit (Linux / WSL2)
+
+kind nodes run as root and share uid 0's inotify pool with the host. With the common default
+`fs.inotify.max_user_instances=128` the kubelet cannot create the fsnotify watcher a pod-log follow needs: every
+`follow=true` request returns HTTP 200 with `failed to create fsnotify watcher: too many open files` and closes at once.
+Anything that follows logs then reconnects in a tight loop (nervi's `sre-watcher` made about 10 `pods/log` requests per
+second, Occitan#58/#59), and the kubelet itself may hit the same limit. kind documents 512. `kind-up.sh` warns when the
+value is below 512 (it does not change it; that needs root):
+
+```bash
+sudo sysctl fs.inotify.max_user_instances=512                                       # now
+echo 'fs.inotify.max_user_instances=512' | sudo tee /etc/sysctl.d/99-kind-inotify.conf   # persistent (needs systemd on WSL2)
+```
+
 ## etcd on tmpfs (WSL2)
 
 `kind-up.sh` mounts a tmpfs directory at `/var/lib/etcd` on the control-plane node because the WSL2 disk can
