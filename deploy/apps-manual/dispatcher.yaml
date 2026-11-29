@@ -18,12 +18,10 @@ spec:
       # `values` (YAML string), not `valuesObject` (ArgoCD 2.10 status-patch bug, Occitan#52).
       values: |
         anthropic:
-          # Our Anthropic credential is a Claude OAuth token (secret `anthropic`, key `oauth-token`), not a console API key:
-          # dispatched Jobs must read it as CLAUDE_CODE_OAUTH_TOKEN. The chart default (`api-key`) would send it as x-api-key (401).
+          # Secret `anthropic` holds a console API key (`api-key`) and a Claude OAuth token (`oauth-token`). `oauth` makes the
+          # dispatched Jobs authenticate with the OAuth token (CLAUDE_CODE_OAUTH_TOKEN, ANTHROPIC_API_KEY optional); the chart
+          # default (`api-key`) would send ANTHROPIC_API_KEY. agentImage is NOT overridden: the chart's pin job keeps it current (Caissa#154).
           credentialType: oauth
-        # Image the dispatched Jobs run. The chart's own pin is stale (guilhem-sha-a7cef5b, Caissa#144: the pin job updates `tag`
-        # but not this value). Same image as Guilhem and the component agents. Drop this override once Caissa#144 is fixed.
-        agentImage: ghcr.io/miegjorn/caissa-sandbox:guilhem-sha-943f276
   destination:
     server: https://kubernetes.default.svc
     namespace: agents

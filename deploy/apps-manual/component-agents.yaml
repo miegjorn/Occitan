@@ -27,6 +27,12 @@ spec:
         # openbaoJobsTokenSecret) is planned BEFORE the first agent is applied; set those values here when it is ready.
         agents:
           - name: cor
+        # Local cluster: the GitHub/GitLab credentials are placeholders (Occitan#41), so the daily issue-sync CronJobs could only
+        # fail and retry. Suspended on purpose (Caissa#153 knob). scan (Sun 02:00) and ingest (Sun 03:00) stay enabled: ingest is
+        # the Farga write-token proof row. Remove this when real credentials exist.
+        cronjobs:
+          issueSync:
+            suspend: true
   destination:
     server: https://kubernetes.default.svc
     namespace: agents
