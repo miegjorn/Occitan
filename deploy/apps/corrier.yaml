@@ -18,7 +18,8 @@ spec:
     path: deploy/charts/corrier
     helm:
       releaseName: corrier
-      valuesObject:
+      # `values` (YAML string), not `valuesObject` (see occitan.yaml / Occitan#52).
+      values: |
         readGateway:
           # Auto-provision on invite (Corrier#14): an invite of @_corrier_<component> by one of these users
           # provisions that component into the room. Local test only; empty = disabled.
@@ -30,5 +31,11 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
     syncOptions:
       - CreateNamespace=true

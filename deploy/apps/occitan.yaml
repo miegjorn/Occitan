@@ -15,7 +15,9 @@ spec:
     path: deploy/charts/occitan
     helm:
       releaseName: occitan
-      valuesObject:
+      # `values` (YAML string), not `valuesObject`: valuesObject froze a sibling app's status on ArgoCD 2.10
+      # (Occitan#52), and the sync waves gate on child health.
+      values: |
         gardian:
           adminSecrets:
             enabled: true # needs secret/occitan/gardian-root-token and gardian-api-key seeded in OpenBao first
@@ -29,6 +31,12 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true

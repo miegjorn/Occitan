@@ -1,46 +1,59 @@
 # Local Matrix test (kind cluster + Windows client)
 
-Goal: use Element on Windows against the Synapse running in the local `kind-occitan` cluster (WSL2).
+Goal: use Element on Windows against the Synapse running in the local `kind-occitan` cluster (WSL2), and talk to Guilhem.
 
 > **Status (2026-11-28, kind-occitan):** verified from WSL: Synapse answers on `localhost:8008`, Element Web on
-> `localhost:8081`, and `@tester` can log in (password login API). Charradissa runs and registers with Synapse.
-> Not yet verified: the Windows Element client itself, agent replies in rooms.
+> `localhost:8081`, `@tester` can log in through the API, and a message from `@tester` in a room with
+> `@_corrier_guilhem` got the reply "pong" in 6 s. **Not verified:** the Windows Element client itself.
 
-## 1. Prerequisites (once)
+## 1. Prerequisites, in this order
 
-```bash
-export GHCR_PAT=<PAT with read:packages>
-./bootstrap/create-secrets.sh        # ghcr-creds in nervi/occitan-system/agents
-```
-Synapse also needs three local secrets (random values, never committed): `synapse-registration-secret`
-(`registration-shared-secret`), `charradissa` (`as-token`) and `corrier-as-tokens` (`as_token`, `hs_token`), all in
-`occitan-system` (and `corrier-as-tokens` ALSO in `agents`, with the SAME values: Synapse's init container reads it from
-`occitan-system`, the Corrièr gateways from `agents`; `bootstrap/create-secrets.sh` creates both); Charradissa also needs `anthropic` (`api-key`) from your own key. See `Caissa/docs/install.md`, step 4. Wait for `occitan` to be Healthy:
-`kubectl -n argocd get applications`.
+The `occitan` app has `gardian.adminSecrets` enabled, so Gardian will not become healthy until OpenBao is initialised and
+its admin secrets are seeded. Do not wait for `occitan` to be Healthy before step (c).
+
+a. Cluster and GitOps: `bootstrap/kind-up.sh`, then `bootstrap/argocd-bootstrap.sh`.
+b. Pull secret and credentials (a **dedicated** PAT with only `read:packages`, not `gh auth token`; nothing is printed):
+   ```bash
+   export GHCR_PAT=<dedicated read:packages PAT>
+   export ANTHROPIC_OAUTH_TOKEN=<token from `claude setup-token`>   # or ANTHROPIC_API_KEY for a console key
+   ./bootstrap/create-secrets.sh   # ghcr-creds + anthropic in occitan-system and agents; corrier-as-tokens in BOTH namespaces
+   ```
+   Then the Synapse/Charradissa secrets, random and never printed (in `occitan-system`):
+   ```bash
+   head -c 32 /dev/urandom | base64 | tr -d '/+=\n' | kubectl -n occitan-system create secret generic synapse-registration-secret --from-file=registration-shared-secret=/dev/stdin
+   head -c 32 /dev/urandom | base64 | tr -d '/+=\n' | kubectl -n occitan-system create secret generic charradissa --from-file=as-token=/dev/stdin
+   ```
+c. Once the OpenBao pod is Running: `Caissa/scripts/init-openbao.sh` (use a version that does not print key prefixes, Caissa#93),
+   then seed `occitan/gardian-root-token` and `occitan/gardian-api-key` (`Caissa/docs/runbooks/gardian-admin-secrets.md`; values via stdin,
+   never `--field`). Guilhem additionally needs `occitan/matrix/guilhem-password`, `occitan/synapse-admin-token` (field `token`), and
+   `occitan/gitlab`, `occitan/github-app-id`, `occitan/github-app-installation-id`, `occitan/github-app-private-key`
+   (placeholders are acceptable for a local test; Occitan#41).
+d. Now wait for the apps: `kubectl -n argocd get applications`.
 
 ## 2. Users and port-forward (WSL)
 
 ```bash
-./bootstrap/local-matrix.sh users     # creates @tester / @admin; passwords only in ~/.occitan-local/matrix-users.env (0600)
-./bootstrap/local-matrix.sh forward   # Synapse localhost:8008, Element Web localhost:8081 (keep open)
+./bootstrap/local-matrix.sh users     # idempotent: creates @tester / @admin; passwords only in ~/.occitan-local/matrix-users.env (0600)
+./bootstrap/local-matrix.sh forward   # Synapse 127.0.0.1:8008, Element Web 127.0.0.1:8081 (keep open; Ctrl-C stops both)
 ```
-The homeserver name is `occitane.guilhem` (Caissa `synapse.serverName`), so users are
-`@tester:occitane.guilhem`. Registration is also open (`enableRegistration: true`, local dev only).
+The homeserver name is `occitane.guilhem` (Caissa `synapse.serverName`), so users are `@tester:occitane.guilhem`.
+Open registration is enabled in the chart (`enableRegistration: true`): local dev only, do not expose Synapse beyond 127.0.0.1.
+Ports 8008 and 8081 are used by this script; use `SYNAPSE_PORT` / `ELEMENT_PORT` to change them.
 
 ## 3. Windows side
 
 ```powershell
 winget install Element.Element
 ```
-Open Element Desktop → **Sign in** → **Edit** homeserver → `http://localhost:8008` → Continue →
-sign in as `tester` with the printed password. Or just browse to `http://localhost:8081`
-(Element Web from the cluster; its default homeserver is `http://occitane.guilhem:8008`, so choose
-*Edit* and enter `http://localhost:8008`, since `disable_custom_urls` is false).
+Open Element Desktop -> **Sign in** -> **Edit** homeserver -> `http://localhost:8008` -> Continue -> sign in as `tester`.
+The password is in `~/.occitan-local/matrix-users.env` (it is never printed; read it in your own terminal).
+Or browse to `http://localhost:8081` (Element Web from the cluster; its default homeserver is `http://occitane.guilhem:8008`,
+so choose *Edit* and enter `http://localhost:8008`; `disable_custom_urls` is false).
 
-If Windows cannot reach `localhost:8008`: WSL2 forwards localhost by default; if it was disabled,
-set `localhostForwarding=true` under `[wsl2]` in `%UserProfile%\.wslconfig` and run `wsl --shutdown`.
-Fallback: forward on all interfaces (`kubectl port-forward --address 0.0.0.0 svc/synapse 8008:8008`)
-and use the WSL IP (`hostname -I`) as the homeserver.
+If Windows cannot reach `localhost:8008`: WSL2 forwards localhost by default; if it was disabled, set
+`localhostForwarding=true` under `[wsl2]` in `%UserProfile%\.wslconfig` and run `wsl --shutdown`. Do **not** bind the
+port-forward to `0.0.0.0` (that would expose an open-registration homeserver to your LAN). If localhost forwarding still
+fails, WSL's mirrored networking mode (`networkingMode=mirrored`) may help; this is untested here.
 
 ## 4. Talking to an agent (Corrièr path)
 
@@ -52,12 +65,14 @@ through the write gateway. Per room, as `@tester`:
    The read gateway auto-provisions it when the inviter is listed in `readGateway.allowedInviters` (set to
    `@tester:occitane.guilhem` in `deploy/apps/corrier.yaml`; Corrier#14). The log shows
    `audit: provisioned guilhem into <room> (invited by @tester:occitane.guilhem)`.
-   Without that setting, call `POST /provision` once by hand:
-   `kubectl -n agents port-forward svc/corrier-read-gateway 8081:8080` then
-   `curl -X POST localhost:8081/provision -H 'content-type: application/json' -d '{"room_id":"!room:occitane.guilhem","components":["guilhem"]}'`
+   Without that setting, call `POST /provision` once by hand (port 18081 to avoid the Element Web forward on 8081):
+   `kubectl -n agents port-forward --address 127.0.0.1 svc/corrier-read-gateway 18081:8080` then
+   `curl -X POST localhost:18081/provision -H 'content-type: application/json' -d '{"room_id":"!room:occitane.guilhem","components":["guilhem"]}'`
    (provision ONE component per room: each call replaces the room's routes).
-3. Write in the room; Guilhem receives the turn.
+3. Write in the room; Guilhem replies.
 
-Verified 2026-11-28: steps 1-4 deliver the message to Guilhem (a chat turn starts). The reply requires a valid
-Anthropic key in secret `anthropic`; the key used on this cluster was rejected by api.anthropic.com (HTTP 401), so no
-reply was produced yet. Charradissa's 8 DM rooms (one per agent) exist but are not part of this path.
+Guilhem needs a working Anthropic credential in secret `anthropic`: an OAuth token (from `claude setup-token`) goes in key
+`oauth-token` (read as `CLAUDE_CODE_OAUTH_TOKEN`), a console API key in `api-key`. An OAuth token sent as `x-api-key` is
+rejected with 401, so a 401 from `api.anthropic.com` does not by itself mean the token is invalid. Guilhem's graph extraction
+still logs a 401 (it sends the key as `x-api-key`); that is non-fatal. Charradissa's 8 DM rooms (one per agent) exist but
+are not part of this path.

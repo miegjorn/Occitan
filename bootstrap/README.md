@@ -69,8 +69,8 @@ If a repo goes private: `argocd repo add https://github.com/miegjorn/<repo> --us
 ## Secrets
 
 Never committed. `./bootstrap/create-secrets.sh` creates, without ever putting a value on a command line or
-printing it: `ghcr-creds` in `occitan-system` and `agents` (from `GHCR_PAT`, a token with `read:packages`;
-`GHCR_PAT="$(gh auth token)"` works after `gh auth refresh -h github.com -s read:packages`), `anthropic` if
+printing it: `ghcr-creds` in `occitan-system` and `agents` (from `GHCR_PAT`: a dedicated token with ONLY `read:packages`,
+not `gh auth token`), `anthropic` if
 `ANTHROPIC_API_KEY` and/or `ANTHROPIC_OAUTH_TOKEN` is set (an OAuth token from `claude setup-token` goes in
 key `oauth-token`, which Guilhem's `CLAUDE_CODE_OAUTH_TOKEN` reads; it is not a console API key and fails if sent as
 `x-api-key`), and `corrier-as-tokens` (random, in BOTH namespaces with the same values). OpenBao init and
@@ -85,20 +85,31 @@ Other secrets needed for the Matrix test (`synapse-registration-secret`, `charra
 - The chart now ships the `nervi` Service alias and JetStream-valid stream defaults (nervi#37, #38), so no overrides are set here.
 - The stream Job is a PostSync hook and can wait ~5 minutes for the Service on a fresh cluster; a slow wave 0 is expected.
 - Pull secret `ghcr-creds` must exist; the optional issue-sync needs Secret `nervi-github-readonly` (key `token`).
-- Storage: `helm/nervi` defaults to a 1Gi PVC while the old `deploy/` chart used 10Gi. StatefulSet claim size is
-  immutable: match the live size before repointing a real cluster. Any size is fine on a fresh kind cluster.
+- Storage: `helm/nervi` now defaults to a 10Gi PVC (nervi#44), same as the old `deploy/` chart. A StatefulSet's claim size is
+  immutable: a PVC created at 1Gi must be recreated (delete the StatefulSet and its PVC, then sync) to grow.
 - The NATS subchart (2.14.2) comes from https://nats-io.github.io/k8s/helm/charts/ (allowed in the AppProject).
 
 ## etcd on tmpfs (WSL2)
 
 `kind-up.sh` mounts a tmpfs directory at `/var/lib/etcd` on the control-plane node because the WSL2 disk can
-stall etcd's fdatasync (leader-election timeouts, restarting controllers). **Trade-off:** etcd state (all
-Kubernetes objects) is lost when WSL restarts or `/dev/shm` is cleared, so recreate the cluster
-(`kind delete cluster --name occitan`, then both bootstrap scripts; they are idempotent and GitOps restores the rest).
-PVC data (OpenBao, Postgres, ...) stays on the node's disk.
+stall etcd's fdatasync (leader-election timeouts, restarting controllers). **Trade-off, read before you rebuild:**
+etcd holds every Kubernetes object. When WSL restarts or `/dev/shm` is cleared, the cluster state is gone and the cluster
+must be recreated (`kind delete cluster --name occitan`, then both bootstrap scripts). That restores only what is in git
+(the Applications and charts). It does **not** restore:
+
+- hand-made Secrets: `ghcr-creds`, `anthropic`, `corrier-as-tokens`, `synapse-registration-secret`, `charradissa`, and the
+  `openbao` Secret (root token + unseal key), plus `farga-write-token` (minter-written);
+- OpenBao's contents and every other PVC (Postgres, Synapse media, Farga data, NATS): the PV/PVC objects live in etcd, so
+  after a rebuild new volumes are provisioned and the old data directories on the node are orphaned. Treat a rebuild as
+  starting from scratch.
+
+Keep your own copies of what you cannot regenerate: `~/.occitan-local/` (OpenBao unseal key and root token, test-user
+passwords) and the credentials you export for `create-secrets.sh`. After a rebuild, OpenBao must be re-initialised and
+re-seeded (`Caissa/scripts/init-openbao.sh`, `seed-secret.sh`) and every secret re-created.
+Set `ETCD_TMPFS=0` to keep etcd on the node's disk instead (more durable across WSL restarts, but prone to the stalls).
 
 ## ghcr pull secret (local cluster only)
 
-The `ghcr.io/miegjorn/*` images are private. With a token that has `read:packages`
-(`gh auth refresh -h github.com -s read:packages`), `create-secrets.sh` can build `ghcr-creds` from `gh`:
-`GHCR_PAT="$(gh auth token)" ./bootstrap/create-secrets.sh` (the token is never printed or written to a file).
+The `ghcr.io/miegjorn/*` images are private. Create a **dedicated** token with only `read:packages` (do not use
+`gh auth token`: it is a broad token and the pull secret stores it in the cluster), then:
+`GHCR_PAT=<that token> ./bootstrap/create-secrets.sh` (nothing is printed, written to a file, or put on a command line).
