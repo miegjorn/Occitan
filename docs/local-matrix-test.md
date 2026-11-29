@@ -49,10 +49,14 @@ through the write gateway. Per room, as `@tester`:
 
 1. Create a private room.
 2. Invite the component's virtual user, e.g. `@_corrier_guilhem:occitane.guilhem` (NOT `@guilhem`).
-3. Provision it once (Synapse only forwards events for rooms an AS user is in):
+   The read gateway auto-provisions it when the inviter is listed in `readGateway.allowedInviters` (set to
+   `@tester:occitane.guilhem` in `deploy/apps/corrier.yaml`; Corrier#14). The log shows
+   `audit: provisioned guilhem into <room> (invited by @tester:occitane.guilhem)`.
+   Without that setting, call `POST /provision` once by hand:
    `kubectl -n agents port-forward svc/corrier-read-gateway 8081:8080` then
    `curl -X POST localhost:8081/provision -H 'content-type: application/json' -d '{"room_id":"!room:occitane.guilhem","components":["guilhem"]}'`
-4. Write in the room; Guilhem receives the turn.
+   (provision ONE component per room: each call replaces the room's routes).
+3. Write in the room; Guilhem receives the turn.
 
 Verified 2026-11-28: steps 1-4 deliver the message to Guilhem (a chat turn starts). The reply requires a valid
 Anthropic key in secret `anthropic`; the key used on this cluster was rejected by api.anthropic.com (HTTP 401), so no
