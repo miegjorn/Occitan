@@ -22,16 +22,16 @@ the local cluster before, on a host with little free RAM. Tracking: Occitan#63 (
 ## What the values here change versus the Caissa chart defaults (verified with `helm template`)
 - `anthropic.credentialType: oauth` (both charts): the credential is a Claude OAuth token (`anthropic` key `oauth-token`),
   read as `CLAUDE_CODE_OAUTH_TOKEN`; the default `api-key` would present it as `x-api-key` (401). `ANTHROPIC_API_KEY` becomes optional.
-- dispatcher `agentImage`: `guilhem-sha-943f276` instead of the chart's stale `guilhem-sha-a7cef5b` (Caissa#144).
+- dispatcher `agentImage`: not overridden any more (the chart's pin job keeps it current since Caissa#154).
+- component-agents `cronjobs.issueSync.suspend: true`: the GitHub/GitLab credentials are placeholders, so the daily issue-sync CronJobs are suspended locally (Caissa#153 knob); scan and ingest stay enabled.
 - component-agents `agents: [{name: cor}]`: one agent for stage 1 (the chart renders Deployment + Service + ConfigMap + 3 CronJobs per entry).
 
 ## Known risks (recorded on purpose)
 - **OpenBao root token.** With `openbaoTokenPerComponent: false` (chart default) every agent and every dispatched Job reads the
   ROOT token from Secret `openbao`. The scoped-token wave (`openbaoTokenPerComponent: true` + `openbaoJobsTokenSecret`) is meant to
   run before step 3; if it is skipped, the cluster runs agents with a root token. Acceptable only for a throwaway local cluster.
-- **CronJobs, no `suspend` knob.** Per agent: `issue-sync` daily 06:00 UTC (`apt-get install gh curl python3`, and the GitHub/GitLab
-  credentials are placeholders so it will fail and retry), `scan` Sundays 02:00, `ingest` Sundays 03:00 (claude + Farga writes).
-  With eight agents the 06:00 jobs all start in the same minute.
-- **Memory.** Each agent has a 512 MiB limit; Guilhem peaked at 386 MiB in a turn (its own limit is 2 GiB). The 722 MB sandbox image
+- **CronJobs.** Per agent: `issue-sync` daily 06:00 UTC (suspended here: placeholder GitHub/GitLab credentials), `scan` Sundays 02:00,
+  `ingest` Sundays 03:00 (claude + Farga writes). Caissa#153 staggers the schedules by 5 minutes per agent index and removed the runtime `apt-get`.
+- **Memory.** Each agent has a 768 MiB limit (Caissa#153); Guilhem peaked at 386 MiB in a turn (its own limit is 2 GiB). The 722 MB sandbox image
   is cached on one worker only, so the first agent landing on the other worker does a cold pull.
 - **Placeholder credentials** (`occitan/gitlab`, `github-app-*`): GitHub/GitLab features fail, Matrix and Farga paths do not.
