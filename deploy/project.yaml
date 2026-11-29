@@ -1,0 +1,31 @@
+# AppProject for the whole Occitan stack. Applied by bootstrap/argocd-bootstrap.sh
+# BEFORE the root app (the root lives in this project, so it cannot create it).
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: occitan
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: occitan
+spec:
+  description: Occitan stack — all services and agents
+  # All repos are public, so plain https needs no credentials. If you make one
+  # private, register it with `argocd repo add` (see bootstrap/README.md).
+  sourceRepos:
+    - https://github.com/miegjorn/Occitan
+    - https://github.com/miegjorn/Caissa
+    - https://github.com/miegjorn/nervi
+    - https://github.com/miegjorn/Corrier
+    - https://nats-io.github.io/k8s/helm/charts/ # nervi's NATS subchart
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: argocd }
+    - { server: https://kubernetes.default.svc, namespace: occitan-system }
+    - { server: https://kubernetes.default.svc, namespace: agents }
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+    - { group: rbac.authorization.k8s.io, kind: ClusterRole }
+    - { group: rbac.authorization.k8s.io, kind: ClusterRoleBinding }
+  namespaceResourceWhitelist:
+    - { group: "*", kind: "*" }
+  orphanedResources:
+    warn: true

@@ -1,0 +1,41 @@
+# Corrièr read/write gateways: carry Matrix <-> Nervi, so agents (caissa listen) never hold a
+# Matrix credential. Synapse's appservice registration points at corrier-read-gateway.agents.
+# Needs Secret corrier-as-tokens (as_token, hs_token) in `agents`, same values as in occitan-system.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: corrier
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: occitan
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  project: occitan
+  source:
+    repoURL: https://github.com/miegjorn/Corrier
+    targetRevision: HEAD
+    path: deploy/charts/corrier
+    helm:
+      releaseName: corrier
+      # `values` (YAML string), not `valuesObject` (see occitan.yaml / Occitan#52).
+      values: |
+        readGateway:
+          # Auto-provision on invite (Corrier#14): an invite of @_corrier_<component> by one of these users
+          # provisions that component into the room. Local test only; empty = disabled.
+          allowedInviters: "@tester:occitane.guilhem"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: agents
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
+    syncOptions:
+      - CreateNamespace=true

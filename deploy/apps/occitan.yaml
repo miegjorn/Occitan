@@ -1,0 +1,53 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: occitan
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: occitan
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: occitan
+  source:
+    repoURL: https://github.com/miegjorn/Caissa
+    targetRevision: HEAD
+    path: deploy/charts/occitan
+    helm:
+      releaseName: occitan
+      # `values` (YAML string), not `valuesObject`: valuesObject froze a sibling app's status on ArgoCD 2.10
+      # (Occitan#52), and the sync waves gate on child health.
+      values: |
+        gardian:
+          adminSecrets:
+            enabled: true # needs secret/occitan/gardian-root-token and gardian-api-key seeded in OpenBao first
+        fargaWriteToken:
+          enabled: true # deploy-time minter (CronJob farga-token-minter); needs gardian.adminSecrets
+          namespaces: [agents, occitan-system] # nervi runs in occitan-system, not its own namespace
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: occitan-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+  ignoreDifferences:
+    - group: ""
+      kind: Secret
+      name: synapse-signing-key
+      jsonPointers:
+        - /data
+    - group: apps
+      kind: StatefulSet
+      name: occitan-postgresql
+      jqPathExpressions:
+        - .spec.volumeClaimTemplates[]?.spec.volumeMode

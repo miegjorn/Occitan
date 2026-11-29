@@ -1,11 +1,10 @@
-# Occitan Stack — App of Apps
+# Occitan stack — the single GitOps root.
 #
-# This is the root ArgoCD Application. It points ArgoCD at deploy/apps/,
-# which contains one Application manifest per stack component.
+# Occitan owns bringing up the entire system: this Application points ArgoCD at
+# deploy/apps/, one Application per deployable unit. Real charts live in their
+# owning repos (Caissa, nervi); this repo only composes them.
 #
-# Applied by bootstrap/argocd-bootstrap.sh during initial cluster provisioning.
-# After that, ArgoCD manages itself via GitOps.
-#
+# Applied by bootstrap/argocd-bootstrap.sh (after deploy/project.yaml).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -13,10 +12,8 @@ metadata:
   namespace: argocd
   labels:
     app.kubernetes.io/part-of: occitan
-  annotations:
-    argocd.argoproj.io/sync-wave: "0"
 spec:
-  project: default
+  project: occitan
   source:
     repoURL: https://github.com/miegjorn/Occitan
     targetRevision: HEAD
@@ -28,5 +25,9 @@ spec:
     automated:
       prune: true
       selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

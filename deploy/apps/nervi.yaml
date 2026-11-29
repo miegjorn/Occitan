@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nervi
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: occitan
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: occitan
+  source:
+    repoURL: https://github.com/miegjorn/nervi
+    targetRevision: HEAD
+    path: helm/nervi
+    helm:
+      releaseName: nervi # must stay `nervi`: the chart hard-codes the NATS service name nervi-nats
+      # `values` (YAML string), not `valuesObject`: with valuesObject the ArgoCD 2.10 controller fails its status
+      # patch for this app ("unable to find api field in struct RawExtension"), freezing the app status.
+      values: |
+        stream:
+          farga:
+            url: http://farga.occitan-system.svc.cluster.local:7500 # stream-provision hook signal
+        watcher:
+          enabled: true # SRE log watcher (needs pod-log RBAC, created by the chart)
+          namespaces: [occitan-system, agents] # not cluster-wide pod logs
+          farga:
+            url: http://farga.occitan-system.svc.cluster.local:7500 # token Secret farga-write-token is optional
+        issueSync:
+          enabled: true # daily CronJob; NO token on purpose (public repo, unauthenticated = 60 req/h, one run/day)
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: occitan-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
+    syncOptions:
+      - CreateNamespace=true
+  ignoreDifferences:
+    - group: apps
+      kind: StatefulSet
+      name: nervi-nats
+      jqPathExpressions:
+        - .spec.volumeClaimTemplates[]?.spec.volumeMode

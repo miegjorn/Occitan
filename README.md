@@ -82,16 +82,20 @@ export CLUSTER_NAME=occitan
 export REGISTRY_PORT=5001
 ./bootstrap/kind-up.sh
 
-# 2. Install ArgoCD and hand control to GitOps
-export MATRIX_DOMAIN=matrix.example.com
-export ARGOCD_REPO_URL=https://github.com/miegjorn/Occitan
+# 2. Install ArgoCD and hand control to GitOps (Occitan is the single root)
 ./bootstrap/argocd-bootstrap.sh
+
+# 3. Bootstrap secrets — the ghcr.io/miegjorn/* images are private
+export GHCR_PAT=<PAT with read:packages>
+./bootstrap/create-secrets.sh
 ```
 
-This brings up all components pointing to the [mock echo-agent](./mock/echo-agent/) by default.
-
-To run the real Rust components, override image values in your own `values-production.yaml`
-(never committed to this repository).
+`deploy/app-of-apps.yaml` is the **one** GitOps root. It composes the real charts from
+[Caissa](https://github.com/miegjorn/Caissa) (`occitan`, `fondament`, `minio`, `guilhem`),
+[Corrièr](https://github.com/miegjorn/Corrier) (gateways) and [nervi](https://github.com/miegjorn/nervi) (`helm/nervi`),
+ordered by sync waves. See [bootstrap/README.md](bootstrap/README.md) for waves, secrets and
+repo access (all repos are public, so https needs no deploy key). To test Matrix from a
+Windows client, see [docs/local-matrix-test.md](docs/local-matrix-test.md).
 
 ---
 
