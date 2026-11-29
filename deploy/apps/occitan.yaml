@@ -51,8 +51,7 @@ spec:
       - CreateNamespace=true
       - ServerSideApply=true
   ignoreDifferences:
-    - group: ""
-      kind: Secret
+    - kind: Secret
       name: synapse-signing-key
       jsonPointers:
         - /data
