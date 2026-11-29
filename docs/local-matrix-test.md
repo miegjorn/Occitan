@@ -47,8 +47,12 @@ winget install Element.Element
 ```
 Open Element Desktop -> **Sign in** -> **Edit** homeserver -> `http://localhost:8008` -> Continue -> sign in as `tester`.
 The password is in `~/.occitan-local/matrix-users.env` (it is never printed; read it in your own terminal).
-Or browse to `http://localhost:8081` (Element Web from the cluster; its default homeserver is `http://occitane.guilhem:8008`,
-so choose *Edit* and enter `http://localhost:8008`; `disable_custom_urls` is false).
+Or browse to `http://localhost:8081` (Element Web from the cluster). It is preconfigured with `http://localhost:8008`
+(`element.homeserverBaseUrl` in `deploy/apps/occitan.yaml`). Synapse's own `public_baseurl` is also set to
+`http://localhost:8008` (`synapse.publicBaseurl`): Synapse advertises it as `base_url` in `/.well-known/matrix/client`
+and in the login response, and Element switches to that URL after login, so a name Windows cannot resolve
+(the chart default `http://occitane.guilhem:8008`) makes login hang. `server_name` stays `occitane.guilhem`.
+After changing either value the Synapse and Element pods need one restart each (Caissa#140: no config checksum yet).
 
 If Windows cannot reach `localhost:8008`: WSL2 forwards localhost by default; if it was disabled, set
 `localhostForwarding=true` under `[wsl2]` in `%UserProfile%\.wslconfig` and run `wsl --shutdown`. Do **not** bind the
