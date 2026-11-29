@@ -52,7 +52,7 @@ sync waves between child apps), applies `deploy/project.yaml` (AppProject `occit
 
 `dispatcher` and `component-agents` are intentionally NOT deployed by the root: see `deploy/apps-manual/README.md`.
 
-`bootstrap/argocd-health.sh` registers two ArgoCD health checks in `argocd-cm` (also run by `argocd-bootstrap.sh`): child `Application`s report their own health (so waves wait), and core `Service`s (ONLY Services) are treated as Healthy even when `type: LoadBalancer` has no external IP, which is always the case on kind; without it `occitan` stays Progressing on the `synapse`/`element` Services and blocks waves 3 and 4 (Occitan#54).
+`bootstrap/argocd-health.sh` registers two ArgoCD health checks in `argocd-cm` (also run by `argocd-bootstrap.sh`; keys `argoproj.io_Application` and `Service`): child `Application`s report their own health (so waves wait), and core `Service`s (ONLY Services) are treated as Healthy even when `type: LoadBalancer` has no external IP, which is always the case on kind; without it `occitan` stays Progressing on the `synapse`/`element` Services and blocks waves 3 and 4 (Occitan#54).
 
 A wave only starts when the previous one is **Healthy**, so a wave-0 failure (for example a
 missing `ghcr-creds`) holds everything back by design.
