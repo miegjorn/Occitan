@@ -15,6 +15,18 @@ spec:
     path: deploy/charts/component-agents
     helm:
       releaseName: component-agents
+      # `values` (YAML string), not `valuesObject` (ArgoCD 2.10 status-patch bug, Occitan#52).
+      values: |
+        anthropic:
+          # OAuth token (secret `anthropic` key `oauth-token`), see dispatcher.yaml. ANTHROPIC_API_KEY becomes optional.
+          credentialType: oauth
+        # STAGE 1: one agent only. The chart renders a Deployment, Service, ConfigMap and 3 CronJobs per entry.
+        # Stages 2-3 extend this list (gardian, fondament, farga, amassada, caissa, charradissa, nervi) in two batches.
+        # RISK (recorded on purpose): while `openbaoTokenPerComponent` is false (chart default) every agent and every Job reads
+        # the OpenBao ROOT token from Secret `openbao`. Caissa's scoped-token wave (openbaoTokenPerComponent: true plus
+        # openbaoJobsTokenSecret) is planned BEFORE the first agent is applied; set those values here when it is ready.
+        agents:
+          - name: cor
   destination:
     server: https://kubernetes.default.svc
     namespace: agents
