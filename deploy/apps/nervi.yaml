@@ -15,7 +15,9 @@ spec:
     path: helm/nervi
     helm:
       releaseName: nervi # must stay `nervi`: the chart hard-codes the NATS service name nervi-nats
-      valuesObject:
+      # `values` (YAML string), not `valuesObject`: with valuesObject the ArgoCD 2.10 controller fails its status
+      # patch for this app ("unable to find api field in struct RawExtension"), freezing the app status.
+      values: |
         stream:
           farga:
             url: http://farga.occitan-system.svc.cluster.local:7500 # stream-provision hook signal
