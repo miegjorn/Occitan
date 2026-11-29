@@ -66,9 +66,15 @@ If a repo goes private: `argocd repo add https://github.com/miegjorn/<repo> --us
 
 ## Secrets
 
-Never committed. `./bootstrap/create-secrets.sh` creates `ghcr-creds` in `occitan-system`
-and `agents` (and `anthropic` if `ANTHROPIC_API_KEY` is set). OpenBao init and seeding stay in
-Caissa (`scripts/init-openbao.sh`, `scripts/seed-secret.sh`, see `Caissa/docs/install.md` step 4).
+Never committed. `./bootstrap/create-secrets.sh` creates, without ever putting a value on a command line or
+printing it: `ghcr-creds` in `occitan-system` and `agents` (from `GHCR_PAT`, a token with `read:packages`;
+`GHCR_PAT="$(gh auth token)"` works after `gh auth refresh -h github.com -s read:packages`), `anthropic` if
+`ANTHROPIC_API_KEY` and/or `ANTHROPIC_OAUTH_TOKEN` is set (an OAuth token from `claude setup-token` goes in
+key `oauth-token`, which Guilhem's `CLAUDE_CODE_OAUTH_TOKEN` reads; it is not a console API key and fails if sent as
+`x-api-key`), and `corrier-as-tokens` (random, in BOTH namespaces with the same values). OpenBao init and
+seeding stay in Caissa (`scripts/init-openbao.sh`, `scripts/seed-secret.sh`, see `Caissa/docs/install.md` step 4).
+Other secrets needed for the Matrix test (`synapse-registration-secret`, `charradissa`) are in
+`docs/local-matrix-test.md`.
 
 ## nervi notes
 

@@ -54,18 +54,12 @@ sed -e "s#repoURL: https://github.com/miegjorn/Occitan#repoURL: ${ARGOCD_REPO_UR
 
 # ── Credentials hint ─────────────────────────────────────────────────────────
 
-ARGOCD_PASSWORD=$(
-  kubectl get secret argocd-initial-admin-secret \
-    -n "${ARGOCD_NAMESPACE}" \
-    -o jsonpath="{.data.password}" | base64 -d
-)
-
 echo ""
 echo "✓ ArgoCD is running. App-of-apps applied."
 echo ""
-echo "  Admin password : ${ARGOCD_PASSWORD}"
+echo "  Admin password : kubectl -n ${ARGOCD_NAMESPACE} get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d   (deliberately not printed)"
 echo "  UI (port-fwd)  : kubectl port-forward svc/argocd-server -n ${ARGOCD_NAMESPACE} 8080:443"
-echo "  CLI login      : argocd login localhost:8080 --username admin --password '${ARGOCD_PASSWORD}' --insecure"
+echo "  CLI login      : argocd login localhost:8080 --username admin --insecure   (prompts for the password)"
 echo ""
 echo "  Next: create bootstrap secrets (anthropic, ghcr-creds, ...) and run"
 echo "  Caissa/scripts/init-openbao.sh — see bootstrap/README.md and Caissa/docs/install.md."
