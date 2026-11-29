@@ -31,13 +31,13 @@ echo "▶ Waiting for ArgoCD server (up to 3 min)..."
 kubectl rollout status deployment/argocd-server \
   -n "${ARGOCD_NAMESPACE}" --timeout=180s
 
-# ── Application health (needed for sync waves) ──────────────────────────────
+# ── Custom health checks (needed for sync waves) ──────────────────────────────
 # Since Argo CD 1.8 the app-of-apps parent does not wait for child Applications
 # to be Healthy unless this health check is registered; without it the
 # sync-wave ordering in deploy/apps/ only orders creation, not readiness.
 
-echo "▶ Registering Application health check (sync-wave ordering)..."
-kubectl patch configmap argocd-cm -n "${ARGOCD_NAMESPACE}" --type merge -p '{"data":{"resource.customizations.health.argoproj.io_Application":"hs = {}\nhs.status = \"Progressing\"\nhs.message = \"\"\nif obj.status ~= nil then\n  if obj.status.health ~= nil then\n    hs.status = obj.status.health.status\n    if obj.status.health.message ~= nil then\n      hs.message = obj.status.health.message\n    end\n  end\nend\nreturn hs\n"}}'
+echo "▶ Registering ArgoCD health checks (Application for sync waves, Service for kind LoadBalancers)..."
+ARGOCD_NAMESPACE="${ARGOCD_NAMESPACE}" "$(dirname "${BASH_SOURCE[0]}")/argocd-health.sh"
 
 # ── Project + root app ───────────────────────────────────────────────────────
 # The root app lives in the 'occitan' project, so the project is applied first.
