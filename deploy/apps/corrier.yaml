@@ -19,10 +19,10 @@ spec:
     helm:
       releaseName: corrier
       valuesObject:
-        image:
-          # chart default predates the Farga bearer helper; chart renders read-gateway-<tag> / write-gateway-<tag>.
-          # Drop this override once the Corrier chart pins current main (CI pin job planned).
-          tag: sha-1e45f7f
+        readGateway:
+          # Auto-provision on invite (Corrier#14): an invite of @_corrier_<component> by one of these users
+          # provisions that component into the room. Local test only; empty = disabled.
+          allowedInviters: "@tester:occitane.guilhem"
   destination:
     server: https://kubernetes.default.svc
     namespace: agents

@@ -15,6 +15,14 @@ spec:
     path: helm/nervi
     helm:
       releaseName: nervi # must stay `nervi`: the chart hard-codes the NATS service name nervi-nats
+      valuesObject:
+        stream:
+          farga:
+            url: http://farga.occitan-system.svc.cluster.local:7500 # stream-provision hook signal
+        watcher:
+          enabled: true # SRE log watcher (needs pod-log RBAC, created by the chart)
+          farga:
+            url: http://farga.occitan-system.svc.cluster.local:7500 # token Secret farga-write-token is optional
   destination:
     server: https://kubernetes.default.svc
     namespace: occitan-system
