@@ -47,8 +47,10 @@ sync waves between child apps), applies `deploy/project.yaml` (AppProject `occit
 | 0 | nervi (NATS JetStream + MCP) | nervi `helm/nervi` | `occitan-system` |
 | 1 | minio, fondament | Caissa charts | `occitan-system` |
 | 2 | occitan (postgres, openbao, gardian, farga, synapse, element, charradissa, ...) | Caissa `charts/occitan` | `occitan-system` |
-| 3 | dispatcher, corrier (read/write gateways) | Caissa chart; Corrièr `deploy/charts/corrier` | `agents` |
-| 4 | component-agents, guilhem | Caissa charts | `agents` |
+| 3 | corrier (read/write gateways) | Corrièr `deploy/charts/corrier` | `agents` |
+| 4 | guilhem | Caissa chart | `agents` |
+
+`dispatcher` and `component-agents` are intentionally NOT deployed by the root: see `deploy/apps-manual/README.md`.
 
 A wave only starts when the previous one is **Healthy**, so a wave-0 failure (for example a
 missing `ghcr-creds`) holds everything back by design.

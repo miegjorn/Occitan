@@ -91,8 +91,8 @@ export GHCR_PAT=<PAT with read:packages>
 ```
 
 `deploy/app-of-apps.yaml` is the **one** GitOps root. It composes the real charts from
-[Caissa](https://github.com/miegjorn/Caissa) (`occitan`, `fondament`, `minio`, `dispatcher`,
-`component-agents`, `guilhem`) and [nervi](https://github.com/miegjorn/nervi) (`helm/nervi`),
+[Caissa](https://github.com/miegjorn/Caissa) (`occitan`, `fondament`, `minio`, `guilhem`),
+[Corrièr](https://github.com/miegjorn/Corrier) (gateways) and [nervi](https://github.com/miegjorn/nervi) (`helm/nervi`),
 ordered by sync waves. See [bootstrap/README.md](bootstrap/README.md) for waves, secrets and
 repo access (all repos are public, so https needs no deploy key). To test Matrix from a
 Windows client, see [docs/local-matrix-test.md](docs/local-matrix-test.md).
