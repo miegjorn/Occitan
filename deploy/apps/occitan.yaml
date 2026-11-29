@@ -24,10 +24,15 @@ spec:
         fargaWriteToken:
           enabled: true # deploy-time minter (CronJob farga-token-minter); needs gardian.adminSecrets
           namespaces: [agents, occitan-system] # nervi runs in occitan-system, not its own namespace
+        synapse:
+          # Synapse's public_baseurl, which it also serves as `m.homeserver.base_url` in /.well-known/matrix/client and in the
+          # login response. Element follows that URL after login, so it must be resolvable from the browser: the local test
+          # reaches Synapse through the WSL port-forward. server_name stays occitane.guilhem (user ids do not change).
+          # Needs a Synapse pod restart to take effect (Caissa#140: no config checksum yet).
+          publicBaseurl: http://localhost:8008
         element:
-          # Element Web's preconfigured homeserver. The chart default is synapse.publicBaseurl (http://occitane.guilhem:8008),
-          # a name Windows cannot resolve; the local test reaches Synapse through the WSL port-forward. server_name and
-          # Synapse's public_baseurl are unchanged. Needs one Element pod restart to take effect (Caissa#140: no checksum yet).
+          # Element Web's preconfigured homeserver (config.json base_url); empty = synapse.publicBaseurl. Set explicitly
+          # (Caissa#141). Needs one Element pod restart to take effect.
           homeserverBaseUrl: http://localhost:8008
   destination:
     server: https://kubernetes.default.svc
