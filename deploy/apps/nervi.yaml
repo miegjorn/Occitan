@@ -23,6 +23,8 @@ spec:
           enabled: true # SRE log watcher (needs pod-log RBAC, created by the chart)
           farga:
             url: http://farga.occitan-system.svc.cluster.local:7500 # token Secret farga-write-token is optional
+        issueSync:
+          enabled: true # daily CronJob; NO token on purpose (public repo, unauthenticated = 60 req/h, one run/day)
   destination:
     server: https://kubernetes.default.svc
     namespace: occitan-system
