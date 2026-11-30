@@ -27,6 +27,14 @@ spec:
             # (done on the local cluster; re-run it after a rebuild BEFORE syncing this, or Gardian cannot start).
             # Rollback: set enabled: false (one more Gardian restart).
             enabled: true
+        openbaoTokens:
+          # Scoped, read-only OpenBao tokens for the consumers (Caissa#86; created by scripts/setup-openbao-consumer-tokens.sh).
+          # Enable ONLY what exists: a renew CronJob whose Secret is missing sits in CreateContainerConfigError.
+          # Nothing running restarts: the Farga token minter reads openbao-token-minter at its next run; weekly renew CronJobs appear.
+          enabled: true
+          renew:
+            groups: {guilhem: true, agents: false, jobs: true, minter: true} # no shared `agents` group: per-component tokens instead
+            components: [gardian, fondament, farga, amassada, cor, caissa, charradissa, nervi]
         openbaoKubernetesAuth:
           # Caissa#104: ServiceAccounts openbao + charradissa-provisioner and ClusterRoleBinding openbao-auth-delegator.
           # RESTARTS OpenBao (Recreate) and rolls Charradissa. Followed by Caissa scripts/setup-openbao-kubernetes-auth.sh
