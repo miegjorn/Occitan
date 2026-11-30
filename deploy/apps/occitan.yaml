@@ -21,6 +21,12 @@ spec:
         gardian:
           adminSecrets:
             enabled: true # needs secret/occitan/gardian-root-token and gardian-api-key seeded in OpenBao first
+          tokenStore:
+            # Persistent, revocable Gardian tokens in OpenBao KV v2 + a scoped orphan token instead of the root token
+            # (Caissa#77). Needs Secret gardian-bao-token, created by Caissa scripts/setup-gardian-token-store.sh
+            # (done on the local cluster; re-run it after a rebuild BEFORE syncing this, or Gardian cannot start).
+            # Rollback: set enabled: false (one more Gardian restart).
+            enabled: true
         fargaWriteToken:
           enabled: true # deploy-time minter (CronJob farga-token-minter); needs gardian.adminSecrets
           namespaces: [agents, occitan-system] # nervi runs in occitan-system, not its own namespace
