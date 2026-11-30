@@ -15,6 +15,12 @@ spec:
     path: deploy/charts/guilhem
     helm:
       releaseName: guilhem
+      # `values` (YAML string), not `valuesObject` (Occitan#52).
+      values: |
+        # Scoped read-only OpenBao token for the fetch-tokens init (Caissa#86); the Secret is created by
+        # scripts/setup-openbao-consumer-tokens.sh --only guilhem. Guilhem rolls once (Recreate: about 1-2 min of downtime).
+        # Rollback: remove this block (back to the root `openbao` Secret).
+        openbaoTokenSecret: openbao-token-guilhem
   destination:
     server: https://kubernetes.default.svc
     namespace: agents
