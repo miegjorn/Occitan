@@ -27,6 +27,11 @@ spec:
             # (done on the local cluster; re-run it after a rebuild BEFORE syncing this, or Gardian cannot start).
             # Rollback: set enabled: false (one more Gardian restart).
             enabled: true
+        openbaoKubernetesAuth:
+          # Caissa#104: ServiceAccounts openbao + charradissa-provisioner and ClusterRoleBinding openbao-auth-delegator.
+          # RESTARTS OpenBao (Recreate) and rolls Charradissa. Followed by Caissa scripts/setup-openbao-kubernetes-auth.sh
+          # (docs/runbooks/openbao-kubernetes-auth.md). Nothing authenticates through it yet.
+          enabled: true
         fargaWriteToken:
           enabled: true # deploy-time minter (CronJob farga-token-minter); needs gardian.adminSecrets
           namespaces: [agents, occitan-system] # nervi runs in occitan-system, not its own namespace
