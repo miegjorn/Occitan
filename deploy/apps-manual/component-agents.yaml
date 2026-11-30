@@ -20,6 +20,9 @@ spec:
         anthropic:
           # OAuth token (secret `anthropic` key `oauth-token`), see dispatcher.yaml. ANTHROPIC_API_KEY becomes optional.
           credentialType: oauth
+        # Farga's docs tree on this cluster has ONE top-level project, `occitan` (components are directories), but the chart
+        # defaults FARGA_PROJECT to the component name (Caissa#165). `caissa ingest` ignores it; `caissa listen` reads it.
+        fargaProject: occitan
         # STAGE 1: one agent only. The chart renders a Deployment, Service, ConfigMap and 3 CronJobs per entry.
         # Stages 2-3 extend this list (gardian, fondament, farga, amassada, caissa, charradissa, nervi) in two batches.
         # RISK (recorded on purpose): while `openbaoTokenPerComponent` is false (chart default) every agent and every Job reads
